@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Budget Manager — Core Craft</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="budget.css" />
+</head>
+<body>
+
+<!-- ── Setup Modal ─────────────────────────────────────────────────────────── -->
+<div class="overlay" id="setupOverlay" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+  <div class="modal">
+    <div class="modal-emoji">💰</div>
+    <h2 id="setupTitle">Welcome to Budget Manager</h2>
+    <p class="modal-sub">Set up your shared household budget tracker</p>
+    <form id="setupForm" novalidate>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="person1Name">Your Name</label>
+          <input type="text" id="person1Name" placeholder="e.g. Alex" maxlength="20" required />
+        </div>
+        <div class="form-group">
+          <label for="person2Name">Partner's Name</label>
+          <input type="text" id="person2Name" placeholder="e.g. Sarah" maxlength="20" required />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="setupCurrency">Currency</label>
+          <select id="setupCurrency">
+            <option value="$">$ Dollar</option>
+            <option value="£">£ Pound</option>
+            <option value="€">€ Euro</option>
+            <option value="₹">₹ Rupee</option>
+            <option value="¥">¥ Yen</option>
+            <option value="₦">₦ Naira</option>
+            <option value="R">R Rand</option>
+            <option value="₽">₽ Ruble</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="setupIncome">Combined Monthly Income</label>
+          <input type="number" id="setupIncome" placeholder="e.g. 5000" min="1" step="0.01" required />
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="funBudgetPct">Fun / Leisure Budget Limit</label>
+        <div class="input-suffix">
+          <input type="number" id="funBudgetPct" value="15" min="1" max="50" step="1" />
+          <span class="suffix">% of income</span>
+        </div>
+        <p class="field-hint">We'll warn you when fun spending exceeds this limit</p>
+      </div>
+      <button type="submit" class="btn btn-primary btn-full">Get Started →</button>
+    </form>
+  </div>
+</div>
+
+<!-- ── Settings Modal ─────────────────────────────────────────────────────── -->
+<div class="overlay hidden" id="settingsOverlay" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="settingsTitle">Settings</h2>
+      <button class="close-btn" id="closeSettings" aria-label="Close settings">✕</button>
+    </div>
+    <form id="settingsForm" novalidate>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="sPersonName1">Your Name</label>
+          <input type="text" id="sPersonName1" maxlength="20" required />
+        </div>
+        <div class="form-group">
+          <label for="sPersonName2">Partner's Name</label>
+          <input type="text" id="sPersonName2" maxlength="20" required />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="sCurrency">Currency</label>
+          <select id="sCurrency">
+            <option value="$">$ Dollar</option>
+            <option value="£">£ Pound</option>
+            <option value="€">€ Euro</option>
+            <option value="₹">₹ Rupee</option>
+            <option value="¥">¥ Yen</option>
+            <option value="₦">₦ Naira</option>
+            <option value="R">R Rand</option>
+            <option value="₽">₽ Ruble</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="sIncome">Monthly Income</label>
+          <input type="number" id="sIncome" min="1" step="0.01" required />
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="sFunBudgetPct">Fun Budget Limit (%)</label>
+        <div class="input-suffix">
+          <input type="number" id="sFunBudgetPct" min="1" max="50" step="1" />
+          <span class="suffix">%</span>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="cancelSettings">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Settings</button>
+      </div>
+    </form>
+    <div class="danger-zone">
+      <p class="danger-label">Danger Zone</p>
+      <button type="button" class="btn btn-danger" id="clearAllData">Delete All Data</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Main App ────────────────────────────────────────────────────────────── -->
+<div class="app hidden" id="app">
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-left">
+      <a href="index.html" class="back-link">
+        <span class="back-arrow">←</span>
+        <span class="back-text">Core Craft</span>
+      </a>
+      <div class="header-brand">
+        <span class="header-emoji">💰</span>
+        <h1 class="header-title">Budget Manager</h1>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="month-nav" role="group" aria-label="Month navigation">
+        <button class="month-btn" id="prevMonth" aria-label="Previous month">‹</button>
+        <span class="month-display" id="monthDisplay">April 2026</span>
+        <button class="month-btn" id="nextMonth" aria-label="Next month">›</button>
+      </div>
+      <button class="icon-btn" id="openSettings" aria-label="Settings" title="Settings">⚙️</button>
+    </div>
+  </header>
+
+  <!-- Stats Bar -->
+  <div class="stats-bar">
+    <div class="stat-card">
+      <div class="stat-icon-wrap">💵</div>
+      <div class="stat-body">
+        <div class="stat-label">Income</div>
+        <div class="stat-value" id="statIncome">$0</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon-wrap">💸</div>
+      <div class="stat-body">
+        <div class="stat-label">Spent</div>
+        <div class="stat-value negative" id="statSpent">$0</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon-wrap">🏦</div>
+      <div class="stat-body">
+        <div class="stat-label">Remaining</div>
+        <div class="stat-value positive" id="statRemaining">$0</div>
+      </div>
+    </div>
+    <div class="stat-card" id="funStatCard">
+      <div class="stat-icon-wrap">🎉</div>
+      <div class="stat-body">
+        <div class="stat-label">Fun Spend</div>
+        <div class="stat-value fun" id="statFun">$0</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Controls Row -->
+  <div class="controls-row">
+    <div class="person-toggle" role="group" aria-label="Filter by person">
+      <button class="person-btn active" data-person="all" id="filterAll">Both</button>
+      <button class="person-btn" data-person="p1" id="filterP1">You</button>
+      <button class="person-btn" data-person="p2" id="filterP2">Partner</button>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-track">
+        <div class="progress-fill" id="spendingProgress" style="width:0%"></div>
+      </div>
+      <div class="progress-meta">
+        <span id="progressLabel">0% of income spent</span>
+        <span id="progressAlert" class="progress-alert hidden"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab Navigation -->
+  <nav class="tab-nav" role="tablist" aria-label="Budget sections">
+    <button class="tab-btn active" role="tab" aria-selected="true"  data-tab="dashboard">📊 Dashboard</button>
+    <button class="tab-btn"        role="tab" aria-selected="false" data-tab="add">➕ Add</button>
+    <button class="tab-btn"        role="tab" aria-selected="false" data-tab="budgets">🎯 Budgets</button>
+    <button class="tab-btn"        role="tab" aria-selected="false" data-tab="history">📋 History</button>
+    <button class="tab-btn"        role="tab" aria-selected="false" data-tab="insights">💡 Insights</button>
+  </nav>
+
+  <!-- Panels -->
+  <main class="panels">
+
+    <!-- ── Dashboard ──────────────────────────────────────────────────────── -->
+    <section class="panel active" id="panel-dashboard" role="tabpanel">
+      <div class="dashboard-grid">
+
+        <div class="panel-card">
+          <h2 class="card-title">Spending by Person</h2>
+          <div class="person-cards">
+            <div class="person-spend-card p1-card">
+              <div class="psc-name" id="p1CardName">You</div>
+              <div class="psc-amount" id="p1CardAmount">$0</div>
+              <div class="psc-pct" id="p1CardPct">0% of total</div>
+              <div class="psc-bar"><div class="psc-fill p1-fill" id="p1BarFill" style="width:0%"></div></div>
+            </div>
+            <div class="person-spend-card p2-card">
+              <div class="psc-name" id="p2CardName">Partner</div>
+              <div class="psc-amount" id="p2CardAmount">$0</div>
+              <div class="psc-pct" id="p2CardPct">0% of total</div>
+              <div class="psc-bar"><div class="psc-fill p2-fill" id="p2BarFill" style="width:0%"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <h2 class="card-title">Spending Breakdown</h2>
+          <div id="typeSplit"><div class="empty-state">No expenses yet.</div></div>
+        </div>
+
+        <div class="panel-card full">
+          <h2 class="card-title">Top Categories</h2>
+          <div id="categoryChart"><div class="empty-state">Add expenses to see chart.</div></div>
+        </div>
+
+        <div class="panel-card full">
+          <div class="card-title-row">
+            <h2 class="card-title">Recent Expenses</h2>
+            <button class="link-btn" data-goto="history">View all →</button>
+          </div>
+          <div class="expense-list" id="recentExpenses">
+            <div class="empty-state">No expenses this month yet. Add your first one!</div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ── Add Expense ────────────────────────────────────────────────────── -->
+    <section class="panel" id="panel-add" role="tabpanel">
+      <div class="form-card">
+        <h2 class="form-title">Add Expense</h2>
+        <form id="expenseForm" novalidate>
+
+          <div class="form-group">
+            <label>Who spent this?</label>
+            <div class="radio-row">
+              <label class="radio-option">
+                <input type="radio" name="person" value="p1" checked />
+                <span class="radio-box">
+                  <span class="radio-dot"></span>
+                  <span class="radio-text" id="radioPerson1">You</span>
+                </span>
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="person" value="p2" />
+                <span class="radio-box">
+                  <span class="radio-dot"></span>
+                  <span class="radio-text" id="radioPerson2">Partner</span>
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Category <span class="req">*</span></label>
+            <div class="category-grid" id="categoryGrid"></div>
+            <input type="hidden" id="expCategory" />
+            <p class="field-hint" id="catHint" style="display:none;color:#ef4444">Please select a category.</p>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="expAmount">Amount <span class="req">*</span></label>
+              <div class="input-prefix-wrap">
+                <span class="input-prefix" id="currencyPrefix">$</span>
+                <input type="number" id="expAmount" placeholder="0.00" min="0.01" step="0.01" required />
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="expDate">Date</label>
+              <input type="date" id="expDate" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="expDesc">Note <span class="optional">(optional)</span></label>
+            <input type="text" id="expDesc" placeholder="e.g. Weekly groceries at Walmart" maxlength="80" />
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-full">Add Expense</button>
+        </form>
+        <div class="toast hidden" id="successToast">✅ Expense recorded!</div>
+      </div>
+    </section>
+
+    <!-- ── Budgets ────────────────────────────────────────────────────────── -->
+    <section class="panel" id="panel-budgets" role="tabpanel">
+      <div class="budgets-top">
+        <div>
+          <h2 class="section-heading">Monthly Category Limits</h2>
+          <p class="section-sub">Set spending caps. We'll highlight when you approach or exceed them.</p>
+        </div>
+        <button class="btn btn-primary" id="saveBudgets">Save Limits</button>
+      </div>
+      <div id="budgetsList"></div>
+    </section>
+
+    <!-- ── History ────────────────────────────────────────────────────────── -->
+    <section class="panel" id="panel-history" role="tabpanel">
+      <div class="history-filters">
+        <select id="historyPersonFilter" aria-label="Filter by person">
+          <option value="all">All People</option>
+          <option value="p1">You</option>
+          <option value="p2">Partner</option>
+        </select>
+        <select id="historyCategoryFilter" aria-label="Filter by category">
+          <option value="all">All Categories</option>
+        </select>
+        <select id="historyTypeFilter" aria-label="Filter by type">
+          <option value="all">All Types</option>
+          <option value="essential">Essential</option>
+          <option value="lifestyle">Lifestyle</option>
+          <option value="fun">Fun</option>
+        </select>
+      </div>
+      <div class="history-summary" id="historySummary"></div>
+      <div class="expense-list" id="historyList">
+        <div class="empty-state">No expenses this month yet.</div>
+      </div>
+    </section>
+
+    <!-- ── Insights ───────────────────────────────────────────────────────── -->
+    <section class="panel" id="panel-insights" role="tabpanel">
+      <div class="insights-grid" id="insightsGrid">
+        <div class="empty-state">Add expenses and income to see personalized insights.</div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script src="budget.js"></script>
+</body>
+</html>
